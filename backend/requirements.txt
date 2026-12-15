@@ -1,0 +1,9 @@
+fastapi>=0.115,<1
+uvicorn
+sqlalchemy>=2,<3
+pymysql[rsa]
+python-dotenv
+tzdata
+pytest
+httpx<0.29
+

@@ -1,0 +1,26 @@
+{
+  "name": "beautyflow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "check": "tsc"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "^0.550.0",
+    "recharts": "^3"
+  },
+  "devDependencies": {
+    "vite": "^7",
+    "typescript": "^5.9",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "@tailwindcss/vite": "^4",
+    "prettier": "^3"
+  },
+  "packageManager": "pnpm@10.12.4"
+}
