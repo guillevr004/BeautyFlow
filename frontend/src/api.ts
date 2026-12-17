@@ -27,17 +27,41 @@ export type Store = {
     valor: number;
   }[];
 };
-export async function request(path = "resumen", body?: object, id?: number) {
+const host = import.meta.env?.PROD
+  ? (import.meta.env.VITE_API_URL || "").trim().replace(/\/$/, "")
+  : "";
+export const endpoint = host + "/api";
+export const remote = Boolean(host);
+let editKey = "";
+export function forgetKey() {
+  editKey = "";
+}
+export function needsKey() {
+  return remote && !editKey;
+}
+export async function request(
+  path = "resumen",
+  body?: object,
+  id?: number,
+  secret = "",
+) {
+  const token = secret || editKey;
   const r = await fetch(
-    "/api/" + path + (id ? "/" + id : ""),
+    endpoint + "/" + path + (id ? "/" + id : ""),
     body
       ? {
           method: id ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(remote && token ? { Authorization: "Bearer " + token } : {}),
+          },
+          redirect: "error",
           body: JSON.stringify(body),
         }
       : {},
   );
+  if (r.status === 403) forgetKey();
+  if (body && remote && r.ok) editKey = token;
   if (!r.ok)
     throw Error(
       (await r.json().catch(() => ({}))).detail ||

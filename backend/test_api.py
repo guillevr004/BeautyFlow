@@ -1,4 +1,7 @@
 import pytest
+from config import mode
+if mode != "test":
+    raise RuntimeError("Se requiere APP_ENV=test")
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from main import app
@@ -8,7 +11,7 @@ from models import engine, session, initialize
 def api():
     initialize()
     with engine.connect() as conn:
-        transaction = conn.begin()
+        conn.exec_driver_sql("BEGIN")
         def override():
             with Session(conn, join_transaction_mode="create_savepoint") as db:
                 yield db
@@ -17,7 +20,7 @@ def api():
             yield TestClient(app)
         finally:
             app.dependency_overrides.clear()
-            transaction.rollback()
+            conn.rollback()
 
 def test_flow(api):
     def post(resource, **data):

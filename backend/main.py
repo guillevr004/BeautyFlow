@@ -1,5 +1,8 @@
 import csv
 import io
+import os
+from config import public, write_key, origins
+from protection import protect
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Annotated
@@ -7,30 +10,58 @@ from fastapi import FastAPI, Depends, HTTPException, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from models import Client, Service, Booking, Payment, Agenda, initialize, now, session
 from schemas import ClientIn, ServiceIn, BookingIn, PaymentIn
 
 @asynccontextmanager
 async def lifespan(app):
-    initialize()
+    try:
+        initialize()
+        if public and os.getenv("SEED_DEMO") == "true":
+            from seed import seed
+            from models import engine
+            with Session(engine) as db:
+                seed(db)
+    except SQLAlchemyError:
+        if public:
+            raise RuntimeError("No se pudo iniciar TiDB. Revisa red, TLS, usuario y permisos.") from None
+        raise
     yield
 
-app = FastAPI(title="BeautyFlow", lifespan=lifespan)
+app = FastAPI(title="BeautyFlow", lifespan=lifespan,
+              openapi_url=None if public else "/openapi.json")
+if public:
+    protect(app, origins, write_key)
 DB = Annotated[Session, Depends(session)]
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(request, exc):
+    return JSONResponse({"detail": "La base de datos no está disponible."}, 503)
 
 @app.exception_handler(RequestValidationError)
 async def invalid(request, exc):
-    field = exc.errors()[0]["loc"][-1]
+    field = (exc.errors()[0]["loc"] or ["datos"])[-1]
     return JSONResponse({"detail": f"Revisa el campo {field}."}, status_code=422)
 
+@app.get("/health")
+def health(db: DB):
+    if not db.get(Agenda, 1):
+        raise HTTPException(503, "Agenda no disponible.")
+    return {"status":"ok"}
+
 def get(db, model, key):
-    obj = db.get(model, key)
+    if not 0 < key <= 2147483647:
+        raise HTTPException(422, "Identificador inválido.")
+    obj = db.get(model, key, with_for_update=True)
     if not obj:
         raise HTTPException(404, "Registro inexistente.")
     return obj
 
 def save(db, obj, data):
+    if public and isinstance(data, ClientIn) and not data.telefono.startswith("000"):
+        raise HTTPException(422, "Usa un teléfono ficticio que comience por 000.")
     for key, value in data.model_dump().items():
         setattr(obj, key, value)
     db.add(obj)
@@ -70,7 +101,7 @@ def reserve(db, data, key=None):
     # Serializa las escrituras de la agenda, incluso cuando está vacía.
     db.get(Agenda, 1, with_for_update=True)
     obj = get(db, Booking, key) if key else Booking()
-    if key and db.scalar(select(Payment).where(Payment.cita == key)):
+    if key and db.scalar(select(Payment).where(Payment.cita == key).with_for_update()):
         raise HTTPException(409, "Una cita pagada ya no se puede modificar.")
     client = get(db, Client, data.cliente)
     service = get(db, Service, data.servicio)
@@ -84,7 +115,7 @@ def reserve(db, data, key=None):
     obj.fin = data.inicio + duration
     if data.estado != "cancelada" and db.scalar(select(Booking.id).where(
         Booking.id != key, Booking.estado != "cancelada",
-        Booking.inicio < obj.fin, Booking.fin > data.inicio)):
+        Booking.inicio < obj.fin, Booking.fin > data.inicio).with_for_update()):
         raise HTTPException(409, "El horario se cruza con otra cita. Elige otra hora.")
     return save(db, obj, data)
 
@@ -106,7 +137,7 @@ def pay(data: PaymentIn, db: DB):
     obj = get(db, Booking, data.cita)
     if obj.estado != "completada":
         raise HTTPException(409, "Completa la cita antes de cobrar.")
-    if db.scalar(select(Payment).where(Payment.cita == data.cita)):
+    if db.scalar(select(Payment).where(Payment.cita == data.cita).with_for_update()):
         raise HTTPException(409, "Esta cita ya tiene un pago.")
     return save(db, Payment(fecha=now(), valor=obj.precio), data)
 

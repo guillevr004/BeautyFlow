@@ -28,6 +28,9 @@ import {
 } from "recharts";
 import {
   metrics,
+  endpoint,
+  forgetKey,
+  remote,
   request,
   money,
   stamp,
@@ -121,6 +124,7 @@ function App() {
         </nav>
         <button
           onClick={() => {
+            forgetKey();
             go(-1);
             set(undefined);
           }}
@@ -136,7 +140,9 @@ function App() {
           </span>
           <span className="flex items-center gap-3">
             <i />
-            Modo demostración
+            {remote
+              ? "Demo pública · Solo datos ficticios"
+              : "Modo demostración"}
           </span>
         </header>
         {error && (
@@ -449,7 +455,7 @@ function Page({
           <section>
             <div className="line">
               <h2>Historial de pagos</h2>
-              <a href="/api/pagos.csv" download>
+              <a href={endpoint + "/pagos.csv"} download>
                 <Download />
                 Exportar CSV
               </a>

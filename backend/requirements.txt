@@ -3,6 +3,7 @@ uvicorn
 sqlalchemy>=2,<3
 pymysql[rsa]
 python-dotenv
+certifi
 tzdata
 pytest
 httpx<0.29

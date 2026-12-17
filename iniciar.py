@@ -8,8 +8,15 @@ import time
 from urllib.request import urlopen
 from dotenv import dotenv_values
 
+if os.getenv("RENDER") or os.getenv("APP_ENV", "local") != "local":
+    raise SystemExit("iniciar.py es exclusivamente local.")
 root = Path(__file__).resolve().parent
-port = int(dotenv_values(root / ".env")["DB_PORT"])
+settings = dotenv_values(root / ".env")
+if settings.get("APP_ENV", "local") != "local":
+    raise SystemExit("Usa un .env local.")
+for name in ("DB_USER", "DB_PASSWORD", "DB_PORT"):
+    os.environ[name] = settings[name]
+port = int(settings["DB_PORT"])
 
 def listening(number):
     with socket.socket() as sock:

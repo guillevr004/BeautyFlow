@@ -16,10 +16,18 @@ class ServiceIn(Item):
     precio: int = Field(gt=0, le=999999999)
 
 class BookingIn(BaseModel):
-    cliente: int = Field(gt=0)
-    servicio: int = Field(gt=0)
+    model_config = ConfigDict(extra="forbid")
+    cliente: int = Field(gt=0, le=2147483647)
+    servicio: int = Field(gt=0, le=2147483647)
     inicio: datetime
     estado: Literal["pendiente","confirmada","completada","cancelada"]
+
+    @field_validator("inicio", mode="before")
+    @classmethod
+    def iso(cls, value):
+        if not isinstance(value, str) or "T" not in value:
+            raise ValueError("Fecha inválida")
+        return value
 
     @field_validator("inicio")
     @classmethod
@@ -29,6 +37,7 @@ class BookingIn(BaseModel):
         return value
 
 class PaymentIn(BaseModel):
-    cita: int = Field(gt=0)
+    model_config = ConfigDict(extra="forbid")
+    cita: int = Field(gt=0, le=2147483647)
     metodo: Literal["efectivo","transferencia","tarjeta"]
 

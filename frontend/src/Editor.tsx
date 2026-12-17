@@ -9,6 +9,8 @@ import {
   stamp,
   money,
   request,
+  needsKey,
+  remote,
 } from "./api";
 export type Edit = {
   kind: "clientes" | "servicios" | "citas" | "pagos";
@@ -49,12 +51,19 @@ export function Editor({
         onSubmit={async (e) => {
           e.preventDefault();
           const fields = new FormData(e.currentTarget);
+          const secret = String(fields.get("clave") || "").trim();
+          fields.delete("clave");
           const data: Record<string, unknown> = Object.fromEntries(fields);
           if (kind === "clientes" || kind === "servicios")
             data.activo = fields.has("activo");
           setBusy(true);
           try {
-            await request(kind, data, kind === "pagos" ? undefined : row?.id);
+            await request(
+              kind,
+              data,
+              kind === "pagos" ? undefined : row?.id,
+              secret,
+            );
             done();
           } catch (e) {
             setBusy(false);
@@ -230,6 +239,24 @@ export function Editor({
               </select>
             </label>
           </>
+        )}
+        {remote && (
+          <small>
+            Todos los registros son públicos. Usa nombres ficticios y teléfonos
+            que empiecen por 000.
+          </small>
+        )}
+        {needsKey() && (
+          <label>
+            Clave de edición para evaluadores
+            <input
+              type="password"
+              autoComplete="off"
+              name="clave"
+              required
+              maxLength={128}
+            />
+          </label>
         )}
         {error && <p role="alert">{error}</p>}
         <button

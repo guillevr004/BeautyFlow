@@ -10,3 +10,13 @@ dist/
 .tmp/
 
 node_modules10/
+
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.crt
+*.cer
+*.p12
+.netlify/

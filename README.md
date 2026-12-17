@@ -4,6 +4,10 @@
 
 MVP académico local para peluquerías, barberías y salones. Permite gestionar una agenda, clientes, servicios e ingresos en pesos colombianos. El acceso de demostración conserva los cambios en MySQL.
 
+## Demo pública
+
+Consulta la [guía de despliegue](docs/despliegue.md) para conectar Netlify, Render y TiDB Cloud Starter. La instalación local y la pública usan bases independientes. Los cambios de la demo pública son visibles para todos.
+
 ## Abrir la instalación preparada en Windows
 
 Desde la raíz de BeautyFlow en PowerShell, ejecuta
@@ -59,7 +63,7 @@ pnpm dev
 3. En Agenda edita la cita, selecciona completada y pulsa Cobrar.
 4. Elige efectivo, transferencia o tarjeta. Verifica el total de hoy y exporta el CSV desde Ingresos.
 
-Con MySQL activo, ejecuta desde la raíz
+Para probar sin acceder a MySQL, ejecuta desde la raíz
 
 ```powershell
 .\.venv\Scripts\python -m pytest backend -q
@@ -69,11 +73,11 @@ pnpm check
 pnpm build
 ```
 
-Las pruebas de API usan transacciones con reversión sobre beautyflow. Pueden dejar saltos en los identificadores. La prueba de indicadores usa datos controlados en memoria.
+Las pruebas de API se ejecutan en SQLite en memoria. No requieren MySQL y no verifican bloqueos específicos de InnoDB. La prueba de indicadores usa datos controlados en memoria.
 
 ## Alcance
 
-Consulta [arquitectura y reglas](docs/arquitectura.md) y la [API interactiva](http://127.0.0.1:8001/docs). Solo para uso local con datos ficticios. No hay autenticación, empleados, cobros bancarios, devoluciones ni pagos parciales. Se carga el historial completo en memoria para volúmenes pequeños. La compilación de Vite requiere un servidor con proxy /api si se usa fuera del desarrollo local.
+Consulta [arquitectura y reglas](docs/arquitectura.md) y la [API interactiva](http://127.0.0.1:8001/docs). Usa exclusivamente datos ficticios. La versión pública permite consultar y exige una clave para guardar. No hay cuentas individuales, empleados, cobros bancarios, devoluciones ni pagos parciales. Se carga el historial completo en memoria para volúmenes pequeños. Un build con VITE_API_URL usa directamente Render. Si se omite esa variable fuera de Netlify, el servidor debe proporcionar el proxy /api.
 
 
 ## Conservación de MySQL y comprobaciones de solo lectura
@@ -99,4 +103,4 @@ git ls-files -- .mysql .env
 
 El primer comando debe mostrar las reglas de .gitignore y el segundo debe quedar sin resultados. La regla `.mysql/` cubre ambas ubicaciones, incluidos certificados y claves privadas. La plantilla `.env.example` sí se puede versionar. Git no guarda copias de seguridad de los archivos excluidos.
 
-Para comprobar los indicadores sin modificar MySQL, ejecuta `node --test test.mjs` desde frontend. Las pruebas de integración con pytest realizan escrituras transitorias y pueden avanzar los contadores automáticos incluso tras revertir la transacción.
+Para comprobar los indicadores sin modificar MySQL, ejecuta `node --test test.mjs` desde frontend. Las pruebas con pytest usan una base temporal en memoria.

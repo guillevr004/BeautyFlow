@@ -6,8 +6,8 @@ def seed(db):
     agenda = db.get(Agenda, 1, with_for_update=True)
     if agenda.demo:
         return
-    if db.query(Booking).first():
-        raise RuntimeError("La demo requiere una agenda vacía.")
+    if any(db.query(model).first() for model in (Booking, Client, Service, Payment)):
+        raise RuntimeError("La demo requiere tablas vacías. Desactiva SEED_DEMO para conservar datos previos.")
     agenda.demo = True
     names = ["Luna Sol","Mía Prado","Sara Mar","Lucía Río","Emma Luz","Mateo Rey","Ana Flor","David Valle","Eva Paz","Nora Vega","Juan Alba","Iris Luna"]
     clients = [Client(nombre=n+" (Demo)", telefono=f"00000000{i:02}") for i,n in enumerate(names)]

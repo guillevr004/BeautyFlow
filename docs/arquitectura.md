@@ -2,13 +2,13 @@
 
 ## Interfaz
 
-React y TypeScript en frontend/src. main.tsx contiene la navegación, el resumen y las listas. Editor.tsx gestiona altas, edición y pagos. api.ts centraliza las peticiones y los cálculos. Tailwind CSS y style.css definen la presentación. Vite dirige /api al puerto 8001 sin exponer la base al navegador.
+React y TypeScript en frontend/src. main.tsx contiene la navegación, el resumen y las listas. Editor.tsx gestiona altas, edición y pagos. api.ts centraliza las peticiones y los cálculos. Tailwind CSS y style.css definen la presentación. En desarrollo Vite dirige /api al puerto 8001. En producción VITE_API_URL determina el origen de FastAPI, incluido el CSV. Consulta [despliegue](despliegue.md) para los límites y permisos.
 
 GET /api/resumen devuelve la hora de Bogotá y las cuatro colecciones. La interfaz actualiza los datos al navegar, al guardar y cada minuto. Los ingresos se suman por fecha de pago, en COP enteros. El gráfico incluye hoy y los seis días anteriores. El ranking histórico y las citas del día excluyen cancelaciones. Pendientes incluye todas las fechas. Clientes incluye inactivos.
 
 ## API y persistencia
 
-En backend, main.py define las rutas FastAPI, schemas.py valida con Pydantic y models.py configura SQLAlchemy y MySQL. Las fechas se almacenan en hora local de Bogotá.
+En backend, main.py define las rutas FastAPI, schemas.py valida con Pydantic y models.py configura SQLAlchemy con MySQL local o TiDB Cloud Starter en producción. Las fechas se almacenan en hora local de Bogotá.
 
 | Recurso | Operaciones |
 | --- | --- |

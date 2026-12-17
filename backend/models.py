@@ -1,15 +1,11 @@
-import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from pathlib import Path
-from dotenv import load_dotenv
-from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime, create_engine, URL
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime
 from sqlalchemy.orm import DeclarativeBase, Session
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-engine = create_engine(URL.create("mysql+pymysql", username=os.environ["DB_USER"],
-    password=os.environ["DB_PASSWORD"], host="127.0.0.1",
-    port=int(os.getenv("DB_PORT","3306")), database="beautyflow"), pool_pre_ping=True)
+from config import database
+from sqlalchemy.exc import IntegrityError
+engine = database()
 
 def now():
     return datetime.now(ZoneInfo("America/Bogota")).replace(tzinfo=None, microsecond=0)
@@ -56,9 +52,16 @@ class Agenda(Base):
     demo = Column(Boolean, nullable=False, default=False)
 
 def initialize():
+    # El DDL de TiDB se aplica fuera de la transacción de datos de muestra.
     Base.metadata.create_all(engine)
     with Session(engine) as db:
-        if not db.get(Agenda, 1):
-            db.add(Agenda(id=1))
+        if db.get(Agenda, 1) is not None:
+            return
+        db.add(Agenda(id=1))
+        try:
             db.commit()
-
+        except IntegrityError:
+            db.rollback()
+            # Otro arranque pudo crear la fila entre la consulta y el INSERT.
+            if db.get(Agenda, 1) is None:
+                raise
